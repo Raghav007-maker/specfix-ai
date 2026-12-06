@@ -10,12 +10,35 @@
  * of this logic that could drift. The default `loadPrompt` resolves core's own
  * `prompts/` directory.
  */
+import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { promptContentHash } from '@specfix/shared';
 
-const promptsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'prompts');
+/**
+ * Resolves a package's `prompts/` directory across direct execution (`tsx`, `vitest`,
+ * `esbuild` worker bundles) and Next.js `output: 'standalone'` server bundles.
+ *
+ * Next.js Webpack statically inlines `import.meta.url` to the build machine's path, which
+ * does not exist on the deployment host; when that path is absent, fall back to the
+ * traced `packages/<packageName>/prompts` directory relative to `cwd`.
+ */
+export function resolvePromptsDir(
+  moduleUrl: string,
+  packageName: string,
+  cwd: string = process.cwd()
+): string {
+  const fromModule = join(dirname(fileURLToPath(moduleUrl)), '..', 'prompts');
+  const candidates = [
+    fromModule,
+    join(cwd, '..', '..', 'packages', packageName, 'prompts'),
+    join(cwd, 'packages', packageName, 'prompts'),
+  ];
+  return candidates.find((dir) => existsSync(dir)) ?? fromModule;
+}
+
+const promptsDir = resolvePromptsDir(import.meta.url, 'core');
 
 const SYSTEM_MARKER = '--- SYSTEM ---';
 

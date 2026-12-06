@@ -31,13 +31,12 @@ import {
   getConfig,
   loadPromptFrom,
   neutralizeDelimiters,
+  resolvePromptsDir,
   type LlmCallRecord,
 } from '@specfix/core';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { gherkinResponseFormat } from './schema.ts';
 
-const promptsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'prompts');
+const promptsDir = resolvePromptsDir(import.meta.url, 'compiler');
 
 export const DEFAULT_COMPILE_PROMPT = 'compile-gherkin-v1';
 
