@@ -34,13 +34,12 @@ import {
   loadPromptFrom,
   neutralizeDelimiters,
   renderTicket,
+  resolvePromptsDir,
   type LlmCallRecord,
 } from '@specfix/core';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { agentResponseFormat } from './schema.ts';
 
-const promptsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'prompts');
+const promptsDir = resolvePromptsDir(import.meta.url, 'agent');
 
 export const DEFAULT_AGENT_PROMPT = 'resolve-flag-v1';
 

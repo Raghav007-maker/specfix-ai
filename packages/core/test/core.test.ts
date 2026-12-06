@@ -1,10 +1,14 @@
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { LlmFlagSchema, FLAG_CATEGORIES, SEVERITIES } from '@specfix/shared';
 import {
   buildAnalysisJsonSchema,
   responseFormat,
   loadPrompt,
+  loadPromptFrom,
   listPromptNames,
+  resolvePromptsDir,
   renderTicket,
   costUsd,
   estimateTokens,
@@ -72,6 +76,25 @@ describe('prompt loading', () => {
     await expect(loadPrompt('does-not-exist')).rejects.toThrow(/single-shot-v1/);
     await expect(loadPrompt('does-not-exist')).rejects.toThrow(/critic-v1/);
     await expect(loadPrompt('does-not-exist')).rejects.toThrow(/Available:/);
+  });
+
+  it('falls back to traced package prompts when moduleUrl is from another build host', async () => {
+    const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+    const staleBuildUrl = pathToFileURL(
+      join(repoRoot, '__nonexistent_build_host__', 'packages', 'compiler', 'src', 'scenario.ts')
+    ).href;
+
+    const fromRoot = resolvePromptsDir(staleBuildUrl, 'compiler', repoRoot);
+    const fromStandaloneApp = resolvePromptsDir(
+      staleBuildUrl,
+      'agent',
+      join(repoRoot, 'apps', 'web')
+    );
+
+    const compilePrompt = await loadPromptFrom(fromRoot, 'compile-gherkin-v1');
+    const agentPrompt = await loadPromptFrom(fromStandaloneApp, 'resolve-flag-v1');
+    expect(compilePrompt.name).toBe('compile-gherkin-v1');
+    expect(agentPrompt.name).toBe('resolve-flag-v1');
   });
 });
 
